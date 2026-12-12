@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library Management System</title>
+<meta name="claude:search" content="A library management web app with a dashboard. Staff add books and members, issue books with a due date, return them and see late fines. Looks like a green library desk ledger. Similar to a library catalogue or circulation desk system.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+:root{--bg:#F3F6F5;--surface:#fff;--ink:#16211E;--muted:#5C6B66;--line:#D9E2DF;--brand:#17413A;--brand-ink:#fff;--accent:#B5832A;--bad:#B3392F;--good:#1F7A4D;--warn:#9A6A12;--chip:#E7EFEC;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1715;--surface:#17221F;--ink:#E6EFEC;--muted:#9AABA5;--line:#2A3A35;--brand:#0B2A25;--accent:#D9A84A;--bad:#E57C72;--good:#58C08A;--warn:#E0B04F;--chip:#22332E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1715;--surface:#17221F;--ink:#E6EFEC;--muted:#9AABA5;--line:#2A3A35;--brand:#0B2A25;--accent:#D9A84A;--bad:#E57C72;--good:#58C08A;--warn:#E0B04F;--chip:#22332E;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,Segoe UI,sans-serif}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;margin:0;line-height:1.2}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{background:var(--brand);color:var(--brand-ink);padding:22px 14px;position:sticky;top:0;height:100vh;align-self:start}
+nav h1{font-size:19px;padding:0 10px 18px;border-bottom:1px solid rgba(255,255,255,.18);margin-bottom:14px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:10px 12px;border-radius:6px;cursor:pointer;opacity:.82}
+nav button:hover{background:rgba(255,255,255,.08);opacity:1}
+nav button.on{background:rgba(255,255,255,.16);opacity:1;font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+main{padding:28px clamp(16px,3vw,40px) 60px;max-width:1100px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.top h2{font-size:28px}.top p{margin:0;color:var(--muted)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:22px}
+.strip div{padding:16px 18px;border-right:1px solid var(--line)}.strip div:last-child{border-right:0}
+.strip b{display:block;font:700 26px "Source Serif 4",Georgia,serif}.strip span{color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:22px}
+.card h3{font-size:18px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:6px;padding:10px 16px;font:600 15px "Source Sans 3",system-ui,sans-serif;cursor:pointer}
+.btn:hover{filter:brightness(1.15)}.btn.sm{padding:5px 10px;font-size:14px}.btn.alt{background:var(--chip);color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:14px;border-bottom:2px solid var(--line);padding:8px 10px}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;background:var(--chip)}
+.tag.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.tag.good{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+.tag.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.empty{color:var(--muted);padding:14px 0}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0}.bar i{display:block;height:12px;background:var(--accent);border-radius:3px}.bar span{min-width:130px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}
+#toast.show{opacity:1}#toast.err{background:var(--bad);color:#fff}
+@media(max-width:760px){.app{grid-template-columns:1fr}nav{position:sticky;top:0;height:auto;z-index:5;padding:10px;display:flex;gap:4px;overflow-x:auto}nav h1{display:none}nav button{width:auto;white-space:nowrap;padding:8px 12px}nav button.on{box-shadow:inset 0 -3px 0 var(--accent)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+<nav id="nav"><h1>Library Desk</h1></nav>
+<main id="view"></main>
+</div>
+<div id="toast" role="status"></div>
+<script>
+var KEY="lms_web_v1", FINE=5, MAXB=3, tab="dash", q="", db;
+var TABS=[["dash","Dashboard"],["books","Books"],["members","Members"],["circ","Issue and return"],["hist","History"]];
+function iso(d){var z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)}
+function today(){return iso(new Date())}
+function addDays(s,n){var d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return iso(d)}
+function diff(a,b){return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function uid(p,list){return p+String(list.length+1).padStart(3,"0")}
+function seed(){
+  var t=today();
+  return{books:[["Python Crash Course","Eric Matthes","Programming",3],["Clean Code","Robert C. Martin","Programming",2],["Wings of Fire","A. P. J. Abdul Kalam","Biography",2],["The Alchemist","Paulo Coelho","Fiction",2],["Discovery of India","Jawaharlal Nehru","History",1],["Atomic Habits","James Clear","Self-help",2]].map(function(b,i){return{id:"B00"+(i+1),title:b[0],author:b[1],cat:b[2],total:b[3],avail:b[3]}}),
+  members:[{id:"M001",name:"Vinita Patil",phone:"9800000001"},{id:"M002",name:"Rohan Kulkarni",phone:"9800000002"},{id:"M003",name:"Sneha Deshmukh",phone:"9800000003"}],
+  loans:[{id:"L001",book:"B004",member:"M002",issued:addDays(t,-20),due:addDays(t,-6),returned:null,fine:0}]}
+}
+function load(){try{var s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}var d=seed();d.books[3].avail-=1;return d}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function toast(m,bad){var t=document.getElementById("toast");t.textContent=m;t.className="show"+(bad?" err":"");clearTimeout(toast.h);toast.h=setTimeout(function(){t.className=""},2800)}
+function book(id){return db.books.find(function(b){return b.id===id})}
+function mem(id){return db.members.find(function(m){return m.id===id})}
+function open(){return db.loans.filter(function(l){return !l.returned})}
+function lateFine(l){var d=diff(l.due,l.returned||today());return d>0?d*FINE:0}
+function status(l){var d=diff(l.due,today());
+  if(d>0)return'<span class="tag bad">Overdue '+d+' day'+(d>1?"s":"")+" · Rs."+d*FINE+"</span>";
+  if(d===0)return'<span class="tag warn">Due today</span>';
+  return'<span class="tag good">'+(-d)+" day"+(d<-1?"s":"")+" left</span>"}
+function head(t,p){return'<div class="top"><h2>'+t+"</h2><p>"+p+"</p></div>"}
+function table(h,rows,empty){return rows.length?'<div class="scroll"><table><tr>'+h.map(function(x){return"<th>"+x+"</th>"}).join("")+"</tr>"+rows.join("")+"</table></div>":'<div class="empty">'+empty+"</div>"}
+
+function dash(){
+  var o=open(),late=o.filter(function(l){return diff(l.due,today())>0}),fines=db.loans.reduce(function(s,l){return s+(l.returned?l.fine:lateFine(l))},0);
+  var copies=db.books.reduce(function(s,b){return s+b.total},0),av=db.books.reduce(function(s,b){return s+b.avail},0);
+  var cats={};db.books.forEach(function(b){cats[b.cat]=(cats[b.cat]||0)+b.total});
+  var max=Math.max.apply(null,Object.values(cats).concat(1));
+  var h=head("Today at the desk",new Date().toDateString());
+  h+='<div class="strip"><div><b>'+db.books.length+"</b><span>Titles</span></div><div><b>"+av+"/"+copies+"</b><span>Copies on shelf</span></div><div><b>"+db.members.length+"</b><span>Members</span></div><div><b>"+o.length+"</b><span>Books issued</span></div><div><b style=\"color:var(--bad)\">"+late.length+"</b><span>Overdue</span></div><div><b>Rs."+fines+"</b><span>Fines (all loans)</span></div></div>";
+  h+='<div class="card"><h3>Needs attention: overdue books</h3>'+table(["Book","Member","Due","Fine so far"],late.map(function(l){return"<tr><td>"+esc(book(l.book).title)+"</td><td>"+esc(mem(l.member).name)+"</td><td>"+l.due+"</td><td>Rs."+lateFine(l)+"</td></tr>"}),"Nothing is overdue. Every issued book is on time.")+"</div>";
+  h+='<div class="grid2"><div class="card"><h3>Copies by category</h3>'+Object.keys(cats).map(function(c){return'<div class="bar"><span>'+esc(c)+'</span><i style="width:'+Math.round(cats[c]/max*100)+'%"></i><b>'+cats[c]+"</b></div>"}).join("")+"</div>";
+  h+='<div class="card"><h3>Recent activity</h3>'+table(["Book","Member","Issued"],db.loans.slice(-5).reverse().map(function(l){return"<tr><td>"+esc(book(l.book).title)+"</td><td>"+esc(mem(l.member).name)+"</td><td>"+l.issued+"</td></tr>"}),"No loans yet. Issue a book to get started.")+"</div></div>";
+  return h}
+
+function bookRows(){var s=q.toLowerCase();return db.books.filter(function(b){return(b.title+b.author+b.cat+b.id).toLowerCase().indexOf(s)>-1}).map(function(b){
+  return"<tr><td>"+b.id+"</td><td><b>"+esc(b.title)+"</b><br><small>"+esc(b.author)+"</small></td><td>"+esc(b.cat)+"</td><td>"+(b.avail>0?'<span class="tag good">'+b.avail+"/"+b.total+" in</span>":'<span class="tag bad">All issued</span>')+'</td><td><button class="btn sm alt" onclick="delBook(\''+b.id+"')\">Remove</button></td></tr>"})}
+function books(){
+  return head("Books","Add titles and check what is on the shelf.")+'<div class="card"><h3>Add a book</h3><div class="form"><div><label>Title</label><input id="bt"></div><div><label>Author</label><input id="ba"></div><div><label>Category</label><input id="bc" placeholder="Fiction"></div><div><label>Copies</label><input id="bn" type="number" min="1" value="1"></div><button class="btn" onclick="addBook()">Add book</button></div></div>'
+   +'<div class="card"><h3>All books</h3><div style="max-width:320px;margin-bottom:12px"><input id="bq" placeholder="Search title, author or ID" value="'+esc(q)+'" oninput="q=this.value;document.getElementById(\'bl\').innerHTML=table([\'ID\',\'Book\',\'Category\',\'Availability\',\'\'],bookRows(),\'No books match your search.\')"></div><div id="bl">'+table(["ID","Book","Category","Availability",""],bookRows(),"No books yet. Add your first book above.")+"</div></div>"}
+function addBook(){
+  var t=val("bt"),a=val("ba"),c=val("bc")||"General",n=parseInt(val("bn"),10);
+  if(!t||!a)return toast("Enter both a title and an author.",1);
+  if(!(n>=1))return toast("Copies must be 1 or more.",1);
+  var ex=db.books.find(function(b){return b.title.toLowerCase()===t.toLowerCase()&&b.author.toLowerCase()===a.toLowerCase()});
+  if(ex){ex.total+=n;ex.avail+=n}else db.books.push({id:uid("B",db.books),title:t,author:a,cat:c,total:n,avail:n});
+  save();toast("Added "+t+".");render()}
+function delBook(id){var b=book(id);if(b.avail<b.total)return toast("Cannot remove: copies are still issued.",1);db.books=db.books.filter(function(x){return x.id!==id});save();toast("Removed "+b.title+".");render()}
+function val(id){return document.getElementById(id).value.trim()}
+
+function members(){
+  var rows=db.members.map(function(m){var n=open().filter(function(l){return l.member===m.id}).length,f=db.loans.filter(function(l){return l.member===m.id}).reduce(function(s,l){return s+(l.returned?l.fine:lateFine(l))},0);
+    return"<tr><td>"+m.id+"</td><td><b>"+esc(m.name)+"</b></td><td>"+esc(m.phone||"-")+"</td><td>"+n+"/"+MAXB+"</td><td>Rs."+f+"</td></tr>"});
+  return head("Members","People who can borrow books.")+'<div class="card"><h3>Register a member</h3><div class="form"><div><label>Full name</label><input id="mn"></div><div><label>Phone</label><input id="mp" inputmode="tel"></div><button class="btn" onclick="addMember()">Register member</button></div></div><div class="card"><h3>All members</h3>'+table(["ID","Name","Phone","Books held","Fines"],rows,"No members yet. Register one above.")+"</div>"}
+function addMember(){var n=val("mn");if(!n)return toast("Enter the member’s name.",1);db.members.push({id:uid("M",db.members),name:n,phone:val("mp")});save();toast("Registered "+n+".");render()}
+
+function circ(){
+  var mo=db.members.map(function(m){return'<option value="'+m.id+'">'+esc(m.name)+" ("+m.id+")</option>"}).join(""),
+  bo=db.books.filter(function(b){return b.avail>0}).map(function(b){return'<option value="'+b.id+'">'+esc(b.title)+" ("+b.avail+" in)</option>"}).join("");
+  var rows=open().map(function(l){return"<tr><td>"+esc(book(l.book).title)+"</td><td>"+esc(mem(l.member).name)+"</td><td>"+l.due+"</td><td>"+status(l)+'</td><td><button class="btn sm" onclick="ret(\''+l.id+"')\">Return</button></td></tr>"});
+  return head("Issue and return","Loans last 14 days by default. Late fine is Rs."+FINE+" per day.")+'<div class="card"><h3>Issue a book</h3><div class="form"><div><label>Member</label><select id="im">'+mo+'</select></div><div><label>Book</label><select id="ib">'+bo+'</select></div><div><label>Loan days</label><input id="id" type="number" min="0" value="14"></div><button class="btn" onclick="issue()">Issue book</button></div></div><div class="card"><h3>Books out right now</h3>'+table(["Book","Member","Due","Status",""],rows,"No books are issued at the moment.")+"</div>"}
+function issue(){
+  var m=val("im"),b=val("ib"),d=parseInt(val("id"),10);
+  if(!m||!b)return toast("Pick a member and an available book.",1);
+  var bk=book(b);if(!bk||bk.avail<1)return toast("No copies of this book are left.",1);
+  var mine=open().filter(function(l){return l.member===m});
+  if(mine.some(function(l){return l.book===b}))return toast("This member already has that book.",1);
+  if(mine.length>=MAXB)return toast("Limit reached: "+MAXB+" books per member.",1);
+  if(!(d>=0))d=14;
+  bk.avail--;db.loans.push({id:uid("L",db.loans),book:b,member:m,issued:today(),due:addDays(today(),d),returned:null,fine:0});
+  save();toast("Issued "+bk.title+" to "+mem(m).name+". Due "+addDays(today(),d)+".");render()}
+function ret(id){
+  var l=db.loans.find(function(x){return x.id===id});l.fine=lateFine(l);l.returned=today();book(l.book).avail++;save();
+  toast(l.fine?"Returned late. Collect a fine of Rs."+l.fine+".":"Returned on time.");render()}
+
+function hist(){
+  var rows=db.loans.slice().reverse().map(function(l){return"<tr><td>"+esc(book(l.book).title)+"</td><td>"+esc(mem(l.member).name)+"</td><td>"+l.issued+"</td><td>"+l.due+"</td><td>"+(l.returned||'<span class="tag warn">Out</span>')+"</td><td>Rs."+(l.returned?l.fine:lateFine(l))+"</td></tr>"});
+  return head("History","Every loan, newest first.")+'<div class="card">'+table(["Book","Member","Issued","Due","Returned","Fine"],rows,"No loans yet.")+'</div><button class="btn alt" onclick="resetAll()">Reset to sample data</button>'}
+function resetAll(){db=seed();db.books[3].avail-=1;save();toast("Sample data restored.");render()}
+
+function render(){
+  document.getElementById("nav").innerHTML="<h1>Library Desk</h1>"+TABS.map(function(t){return'<button class="'+(t[0]===tab?"on":"")+'" onclick="go(\''+t[0]+"')\">"+t[1]+"</button>"}).join("");
+  document.getElementById("view").innerHTML=({dash:dash,books:books,members:members,circ:circ,hist:hist})[tab]()}
+function go(t){tab=t;q="";if(location.hash!=="#"+t)location.hash=t;render()}
+window.addEventListener("hashchange",function(){var t=location.hash.slice(1);if(TABS.some(function(x){return x[0]===t})&&t!==tab){tab=t;render()}});
+db=load();var h0=location.hash.slice(1);if(TABS.some(function(x){return x[0]===h0}))tab=h0;render();
+</script>
+</body>
+</html>
